@@ -86,7 +86,7 @@ export default async function Home({
               보이는 것 이상을 <span className="font-semibold text-accent-brand">생각하는</span> 개발자
             </p>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-fg-muted">
-              2023년부터 프로소프트에서 풀스택 개발자로 일하며, 사이드 프로젝트로 PorkLog·WorkWrap·CRDD를 만들고 있습니다.
+              2023년부터 프로소프트에서 풀스택 개발자로 일하며, 사이드 프로젝트로 PorkLog·WorkWrap·CRDD·MyProjectManager를 만들고 있습니다.
             </p>
             {/* Portfolio·Resume 는 테두리 버튼(주 액션, 헤더 순서와 같다), GitHub·이메일은 muted 텍스트 링크(보조). */}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
