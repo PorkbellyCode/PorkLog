@@ -13,7 +13,7 @@ const TOC: TocItem[] = [
 ];
 
 const DESCRIPTION =
-  "사이드 프로젝트 PorkLog, WorkWrap, CRDD의 핵심 기능과 기술 결정.";
+  "사이드 프로젝트 PorkLog, WorkWrap, CRDD, MyProjectManager의 핵심 기능과 기술 결정.";
 
 export const metadata: Metadata = {
   title: "Portfolio",
@@ -189,7 +189,7 @@ export default function PortfolioPage() {
             Portfolio
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-fg-muted">
-            사이드 프로젝트 PorkLog, WorkWrap, CRDD의 핵심 기능과 기술 결정.
+            사이드 프로젝트 PorkLog, WorkWrap, CRDD, MyProjectManager의 핵심 기능과 기술 결정.
           </p>
           <Link
             href="/resume"

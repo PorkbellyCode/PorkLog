@@ -428,4 +428,66 @@ export const sideProjects: SideProject[] = [
       { label: "라이브", url: "https://crdd.fly.dev" },
     ],
   },
+  {
+    slug: "myprojectmanager",
+    name: "MyProjectManager",
+    period: "2026.11.24 ~ 현재",
+    org: "개인 프로젝트",
+    status: { label: "베타", state: "dev" },
+    tagline:
+      "요청 티켓을 AI 에이전트가 먼저 검토하고 정리해, 개발자가 큐에서 가져가 바로 일할 수 있게 하는 티켓 관리 도구.",
+    summary:
+      "서비스 요청을 역할별 AI 에이전트가 먼저 검토해 중복·이미 해결된 요청을 걸러내도록 돕고, 남은 티켓은 인터뷰로 정보를 채워 개발자에게 넘기는 티켓 관리 도구 (개발 중, 멀티 에이전트 비교는 다음 단계 예정)",
+    role: "개인 프로젝트",
+    tasks: [
+      "티켓 검토 파이프라인 구축 — 중복·해소 확인, 인터뷰, 정리본, 담당 추천을 백그라운드 작업으로 실행하고 준비되면 앱 안 알림",
+      "AI 판단마다 근거·지시사항 버전·토큰을 기록하고, 관리자가 배포 없이 지시사항과 도메인 지식을 고치도록 구현",
+      "요청 → 배정 → 처리 → 요청자 확인 → 종결 티켓 생애주기 — 사람·그룹·리드 큐 배정, 그룹 큐 가져가기, 이관, 보류, 재오픈, 사유별 종결",
+      "역할별로 모델을 지정하는 제공자 레지스트리(Anthropic·OpenAI·Google), Better Auth 조직 플러그인으로 프로젝트별 역할(요청자·리드·개발자) 권한 구분",
+    ],
+    tech: [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "shadcn/ui",
+      "Neon",
+      "Drizzle",
+      "Better Auth",
+      "Vercel AI SDK",
+      "Langfuse",
+      "Tiptap",
+      "Playwright",
+      "Vitest",
+      "Vercel",
+    ],
+    keyTech: ["Next.js", "TypeScript", "Vercel AI SDK", "Neon", "Better Auth"],
+    decisions: [
+      {
+        title: "에이전트 흐름은 코드로 고정하고, 단계 안에서만 도구를 고르게",
+        problem: "총괄 에이전트가 다음 에이전트를 스스로 고르면 같은 티켓도 처리 경로가 매번 달라져, 왜 그렇게 판단했는지 추적할 수 없습니다.",
+        choice:
+          "바깥 단계(중복 → 해소 → 인터뷰 → 정리 → 추천)는 상태 기계로 고정하고, 각 단계 안에서만 역할 에이전트가 정해진 도구를 호출 상한 안에서 골라 씁니다. 단계 안에서 오류가 나면 실패 카드로 넘겨 티켓이 검토 중 상태에 갇히지 않게 했습니다.",
+      },
+      {
+        title: "근거가 없으면 제안하지 않기",
+        problem: "AI가 잘못 '이미 해결됨'을 제안해 요청자가 철회하면, 실제 결함을 개발팀이 영영 모르게 됩니다.",
+        choice:
+          "해소 제안은 실제 티켓·커밋/PR·도메인 지식 근거가 있을 때만 근거와 함께 띄웁니다. 해결 확인된 티켓이 근거면 강한 제안, 커밋/PR만 있으면 '관련 변경이 있었던 것으로 보여요'처럼 낮춰 말하고, 철회·제출은 요청자가 버튼으로 고릅니다.",
+      },
+      {
+        title: "함수를 DB와 같은 리전에서 실행",
+        problem: "관리자 화면에서 탭을 바꿀 때마다 2~3초씩 기다려야 했습니다.",
+        choice: "Vercel 함수 리전을 Neon DB와 같은 싱가포르(sin1)로 맞췄습니다.",
+        result: "관리자 탭 전환 2.3–3초 → 0.2–0.6초.",
+      },
+    ],
+    asOf: "2026.11 기준",
+    access: "로그인이 필요합니다.",
+    images: [],
+    links: [
+      { label: "GitHub", url: "https://github.com/PorkbellyCode/MyProjectManager" },
+      { label: "라이브", url: "https://myprojectmanager-mu.vercel.app" },
+    ],
+  },
 ];
