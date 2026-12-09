@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "porklog.dev", pathname: "/tech-news.webp" },
     ],
   },
+  // kiwi-nlp 의 emscripten 로더가 번들러가 풀 수 없는 wasm URL 을 참조하므로 번들하지 않고 Node 에서 그대로 불러온다.
+  serverExternalPackages: ["kiwi-nlp"],
 };
 
 export default nextConfig;
