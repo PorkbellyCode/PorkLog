@@ -1,10 +1,23 @@
-import { readFile, readdir } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { KiwiBuilder, type Kiwi } from "kiwi-nlp";
 
-// pnpm kiwi:model 이 받아두는 위치. 함수 번들 포함은 next.config.ts 의 outputFileTracingIncludes 참고.
+// pnpm kiwi:model 이 받아두는 위치.
 export const KIWI_MODEL_DIR = path.join(process.cwd(), "kiwi-model");
+
+// base 모델 구성 파일. 경로를 정적으로 적어둬야 Next.js 가 이 모듈을 쓰는 함수 번들에만 파일을 포함시킨다.
+const MODEL_FILES = [
+  "combiningRule.txt",
+  "cong.mdl",
+  "contraction.dict",
+  "default.dict",
+  "dialect.dict",
+  "extract.mdl",
+  "multi.dict",
+  "nounchr.mdl",
+  "sj.morph",
+  "typo.dict",
+];
 
 // 모델 로드가 수 초 걸리고 메모리를 많이 쓰므로, 처음 필요할 때 한 번만 로드해
 // 같은 인스턴스(서버리스 함수 인스턴스) 안에서 재사용한다.
@@ -22,16 +35,13 @@ export function getKiwi(): Promise<Kiwi> {
 }
 
 async function loadKiwi(): Promise<Kiwi> {
-  const require = createRequire(import.meta.url);
-  const wasmPath = path.join(
-    path.dirname(require.resolve("kiwi-nlp/package.json")),
-    "dist/kiwi-wasm.wasm",
-  );
+  // require.resolve 는 Turbopack 번들에서 모듈 id(숫자)로 바뀌므로 경로를 직접 만든다.
+  const wasmPath = path.join(process.cwd(), "node_modules/kiwi-nlp/dist/kiwi-wasm.wasm");
   const builder = await KiwiBuilder.create(wasmPath);
 
   const modelFiles: Record<string, Uint8Array> = {};
-  for (const name of await readdir(KIWI_MODEL_DIR)) {
-    modelFiles[name] = new Uint8Array(await readFile(path.join(KIWI_MODEL_DIR, name)));
+  for (const name of MODEL_FILES) {
+    modelFiles[name] = new Uint8Array(await readFile(path.join(process.cwd(), "kiwi-model", name)));
   }
   return builder.build({ modelFiles, modelType: "cong" });
 }
