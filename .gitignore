@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Kiwi 형태소 분석 모델 (pnpm kiwi:model 로 받음, 약 109MB)
+/kiwi-model/

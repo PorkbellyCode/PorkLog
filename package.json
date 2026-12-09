@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "pnpm kiwi:model",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,7 +12,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "tech-digest": "tsx scripts/run-tech-digest.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "kiwi:model": "node scripts/download-kiwi-model.mjs"
   },
   "dependencies": {
     "@giscus/react": "^3.1.0",
@@ -27,6 +29,7 @@
     "drizzle-orm": "^0.45.2",
     "fast-xml-parser": "^5.10.1",
     "github-slugger": "^2.0.0",
+    "kiwi-nlp": "0.25.0",
     "lottie-react": "^2.4.1",
     "lucide-react": "^1.16.0",
     "next": "16.2.6",
