@@ -1,13 +1,16 @@
 import { cache, Suspense } from "react";
 import { db } from "@/db";
 import { posts } from "@/db/schema";
-import { and, desc, eq, ilike, or, count, arrayContains, type SQL } from "drizzle-orm";
+import { and, desc, eq, count, arrayContains, type SQL } from "drizzle-orm";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { CATEGORIES, categoryLabel, isValidCategory, type CategoryKey } from "@/lib/categories";
 import { publicPostsCondition } from "@/lib/post-visibility";
 import { extractPreview } from "@/lib/post-preview";
 import { getCommentCounts } from "@/lib/github-discussions";
+import { buildSearchCondition } from "@/lib/search/condition";
+import { mapQueryToTokens } from "@/lib/search/query-tokens";
+import { getSearchVocabulary } from "@/lib/search/vocabulary";
 import CopyEmailButton from "@/components/copy-email-button";
 import { GITHUB_URL } from "@/lib/site";
 import PostCard from "@/components/post-card";
@@ -194,12 +197,13 @@ async function PostList({
 }) {
   const isAdmin = await getIsAdmin();
 
-  // 검색·태그·카테고리는 모두 동시 적용(AND). 검색은 제목 또는 본문에 매칭되면 인정.
+  // 검색어를 형태소 토큰으로 바꾼다 (Kiwi 가 저장 시 만든 토큰을 단어장으로 사용, src/lib/search/).
+  const queryTokens = isSearching ? mapQueryToTokens(query, await getSearchVocabulary()) : [];
+
+  // 검색·태그·카테고리는 모두 동시 적용(AND). 검색은 제목 또는 본문에 그대로 있거나, 검색어 토큰이 모두 있으면 인정.
   // 비관리자에게는 비공개 글, 발행일시가 아직 안 지난(예약) 글을 추가로 숨긴다.
   const conditions = [
-    isSearching
-      ? or(ilike(posts.title, `%${query}%`), ilike(posts.content, `%${query}%`))
-      : undefined,
+    isSearching ? buildSearchCondition(query, queryTokens) : undefined,
     activeTag ? arrayContains(posts.tags, [activeTag]) : undefined,
     activeCategory ? eq(posts.category, activeCategory) : undefined,
     isAdmin ? undefined : publicPostsCondition(),
