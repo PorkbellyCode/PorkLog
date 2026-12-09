@@ -18,7 +18,7 @@
 - 펜스 코드 블록과 링크 URL은 토큰화 전에 제거, 인라인 코드는 백틱만 제거
 - 토큰화 실패는 저장도 검색도 막지 않는다 (저장 → `search_tokens = null`, 검색 → `ilike`만)
 - 정렬·페이지네이션·카테고리/태그/비공개 필터는 변경 금지
-- Kiwi는 검색어가 있을 때, 또는 저장할 때만 로드한다 (홈 일반 방문 시 로드 금지)
+- Kiwi는 저장할 때(글 작성·수정, 테크뉴스 크론, 백필)만 로드한다. 검색 경로에서는 로드하지 않는다 (측정 결과로 변경, spec §5.0)
 - DB 스키마 반영(`pnpm db:push`)과 백필 실행은 형준이 로컬에서 한다
 - 파일명 kebab-case, 기존 코드 스타일 유지, 변경 라인은 모두 이 기능에 연결돼야 함
 
@@ -27,7 +27,7 @@
 1. 조사나 기호만 있는 검색어("을", "!!!") → 토큰 0개 → 토큰 조건 없이 `ilike`만, SQL 에러 없음 (Task 5)
 2. tsquery 특수문자가 든 검색어("c++ & |", "it's") → 에러 없이 검색됨 (Task 5, `plainto_tsquery` 사용)
 3. 백필 전 `search_tokens`가 null인 글 → `ilike`로 여전히 걸리고 쿼리 에러 없음 (Task 5, `coalesce`)
-4. 검색 시 Kiwi 로드 실패 → 페이지가 깨지지 않고 `ilike` 결과 표시 (Task 5)
+4. 단어장이 비어 있을 때(백필 전) → 검색어 단어가 원형 그대로 쓰이고 `ilike` 결과 표시, 에러 없음 (Task 5)
 5. 대소문자·코드 혼합 검색어 "useState 상태 관리", "NEXT.JS" → 본문에 인라인 `useState`가 있는 글, `Next.js`가 있는 글이 걸림 (Task 3 통합 테스트)
 
 ---
@@ -117,36 +117,47 @@
 - [ ] **Step 5: Commit** — `feat(search): 글 저장 시 검색 토큰 저장, 백필 스크립트 추가`
 - [ ] **Step 6: 형준 작업 요청** — 로컬에서 `pnpm kiwi:model && pnpm db:push && pnpm search:backfill` 실행 후 마지막 출력 공유
 
-### Task 5: 검색 쿼리
+### Task 5: 검색 쿼리 (단어장 매칭)
 
 **Files:**
-- Create: `src/lib/search/condition.ts`
-- Test: `src/lib/search/condition.test.ts`
-- Modify: `src/app/page.tsx:199-203` (검색 조건 한 줄), 같은 함수 상단에서 검색어 토큰화
+- Create: `src/lib/search/query-tokens.ts`, `src/lib/search/condition.ts`
+- Test: `src/lib/search/query-tokens.test.ts`, `src/lib/search/condition.test.ts`
+- Modify: `src/app/page.tsx:199-203` (검색 조건 한 줄), 같은 함수 상단에서 단어장 조회와 검색어 변환
 
 **Interfaces:**
-- Consumes: `tokenizeForSearch` (Task 3), `posts.searchTokens` (Task 4)
-- Produces: `buildSearchCondition(query: string, queryTokens: string[]): SQL`
+- Consumes: `posts.searchTokens` (Task 4)
+- Produces:
+  - `mapQueryToTokens(query: string, vocabulary: Iterable<string>): string[]` — 순수 함수, spec §5.6 규칙
+  - `getSearchVocabulary(): Promise<Set<string>>` — `select distinct unnest(string_to_array(search_tokens, ' '))` (null 제외)
+  - `buildSearchCondition(query: string, queryTokens: string[]): SQL`
 
-- [ ] **Step 1: 실패하는 테스트 작성** — drizzle `PgDialect().sqlToQuery(...)`로 SQL 문자열과 params 확인
+- [ ] **Step 1: 실패하는 테스트 작성** — `mapQueryToTokens`, 단어장 `["캐싱","설정","next.js","자바","자바스크립트","자","훅"]`
+  - `"캐싱을 설정하는"` → `["캐싱","설정"]`
+  - `"Next.js에서"` → `["next.js"]` (대소문자)
+  - `"자바스크립트를"` → `["자바스크립트"]` (가장 긴 토큰)
+  - `"자유"` → `["자유"]` (1글자 토큰 "자"는 앞부분 일치로 인정 안 함, 원형 유지)
+  - `"훅"` → `["훅"]` (완전 일치는 1글자도 인정)
+  - `"없는단어 캐싱"` → `["없는단어","캐싱"]` (일치 없음 → 원형)
+  - `"  "` → `[]`, 단어장 비어 있음 + `"캐싱을"` → `["캐싱을"]` (Review Focus 4)
+- [ ] **Step 2:** `pnpm vitest run src/lib/search/query-tokens.test.ts` → FAIL
+- [ ] **Step 3:** `mapQueryToTokens` 구현 → 같은 테스트 PASS
+- [ ] **Step 4: 실패하는 테스트 작성** — `buildSearchCondition`, drizzle `PgDialect().sqlToQuery(...)`로 SQL 문자열과 params 확인
   - 토큰 `["캐싱","설정"]` → SQL에 `ilike` 2개와 `to_tsvector('simple', coalesce(` 및 `plainto_tsquery('simple',` 포함, params에 `"캐싱 설정"`과 `"%캐싱을 설정%"` 포함 (Review Focus 3)
   - 토큰 `[]` → SQL에 `tsvector` 없음, `ilike`만 (Review Focus 1)
-  - 검색어 `"c++ & |"`, 토큰 `["c"]` → 검색어는 params로만 전달되고 SQL 텍스트에 직접 들어가지 않음 (Review Focus 2)
-- [ ] **Step 2:** `pnpm vitest run src/lib/search/condition.test.ts` → FAIL
-- [ ] **Step 3: `buildSearchCondition` 구현** — 기존 `or(ilike(title), ilike(content))`에 토큰이 있을 때만 `sql\`to_tsvector('simple', coalesce(${posts.searchTokens}, '')) @@ plainto_tsquery('simple', ${queryTokens.join(" ")})\``를 OR로 추가
-- [ ] **Step 4:** 같은 테스트 → PASS
-- [ ] **Step 5: `page.tsx` 연결** — `isSearching`일 때만 `const queryTokens = await tokenizeForSearch(query).catch((err) => { console.error(err); return []; })`, 201행을 `buildSearchCondition(query, queryTokens)`로 교체. 검색하지 않으면 `tokenizeForSearch`를 호출하지 않음 (Review Focus 4)
-- [ ] **Step 6: 로컬 확인** (백필된 DB 필요, 형준 환경 또는 프리뷰) — "캐싱을", "useState 상태 관리", "을", "c++ & |" 검색 시 에러 없음, 기존 단어 검색 결과가 줄지 않음
-- [ ] **Step 7:** `pnpm typecheck && pnpm test && pnpm lint` 통과
-- [ ] **Step 8: Commit** — `feat(search): 형태소 토큰 조건을 검색에 추가`
+  - 검색어 `"c++ & |"`, 토큰 `["c++","&","|"]` → 검색어는 params로만 전달되고 SQL 텍스트에 직접 들어가지 않음 (Review Focus 2)
+- [ ] **Step 5:** `pnpm vitest run src/lib/search/condition.test.ts` → FAIL
+- [ ] **Step 6:** `buildSearchCondition` 구현 — 기존 `or(ilike(title), ilike(content))`에 토큰이 있을 때만 `sql\`to_tsvector('simple', coalesce(${posts.searchTokens}, '')) @@ plainto_tsquery('simple', ${queryTokens.join(" ")})\``를 OR로 추가 → PASS
+- [ ] **Step 7: `page.tsx` 연결** — `isSearching`일 때만 `getSearchVocabulary()` → `mapQueryToTokens` → 201행을 `buildSearchCondition(query, queryTokens)`로 교체. `page.tsx`가 `src/lib/search/kiwi.ts`를 import하지 않는지 빌드 결과(`.next/server/app/page.js.nft.json`에 `kiwi-model` 없음)로 확인
+- [ ] **Step 8:** `pnpm typecheck && pnpm test && pnpm lint` 통과, 더미 env로 `pnpm build` 성공
+- [ ] **Step 9: Commit** — `feat(search): Kiwi 단어장 매칭을 검색에 추가`
+- [ ] **Step 10: 확인** (백필된 DB 필요, 형준 환경 또는 배포) — "캐싱을", "설정하는", "useState 상태 관리", "을", "c++ & |" 검색 시 에러 없음, 기존 단어 검색 결과가 줄지 않음
 
 ### Task 6: 정리, 독립 리뷰, PR
 
 **Files:**
 - Delete: `src/app/api/kiwi-bench/route.ts`
-- Modify: `next.config.ts` (측정 라우트 키 제거)
 
-- [ ] **Step 1:** 측정 라우트와 그 tracing 키 삭제
+- [ ] **Step 1:** (측정 직후 이미 삭제됨 — 남은 흔적 없는지 확인)
 - [ ] **Step 2:** `pnpm typecheck && pnpm test && pnpm lint && pnpm build` 전부 통과
 - [ ] **Step 3:** 작업 과정을 보지 않은 리뷰 에이전트에게 spec, 이 plan, `git diff main...feat/kiwi-search`만 주고 리뷰. 지적 사항은 superpowers:receiving-code-review로 검증 후 반영
 - [ ] **Step 4:** 푸시, PR 생성 (본문에 측정 결과 표, 형준이 실행할 명령 `pnpm db:push` / `pnpm search:backfill` 명시)
