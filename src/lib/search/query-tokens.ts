@@ -9,7 +9,10 @@ export function mapQueryToTokens(query: string, vocabulary: Iterable<string>): s
     let best: string | null = null;
     for (const token of vocab) {
       // 완전 일치는 길이와 상관없이, 앞부분 일치는 2글자 이상 토큰만 인정한다 ("자"가 "자유"에 걸리지 않게).
-      const matches = token === word || (token.length >= 2 && word.startsWith(token));
+      // 남은 꼬리가 영문·숫자로 이어지면 다른 단어다 ("usememo"가 "use"로, "javascript"가 "java"로 바뀌지 않게).
+      const matches =
+        token === word ||
+        (token.length >= 2 && word.startsWith(token) && !/^[a-z0-9]/.test(word.slice(token.length)));
       if (matches && (best === null || token.length > best.length)) best = token;
     }
     // 일치하는 토큰이 없으면 원형을 남겨, 모든 단어가 있어야 걸린다는 규칙(AND)을 유지한다.

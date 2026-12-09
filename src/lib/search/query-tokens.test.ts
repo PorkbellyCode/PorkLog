@@ -28,6 +28,16 @@ describe("mapQueryToTokens", () => {
     expect(mapQueryToTokens("없는단어 캐싱", vocabulary)).toEqual(["없는단어", "캐싱"]);
   });
 
+  it("영문 단어는 뒤에 영문·숫자가 이어지면 앞부분 일치로 인정하지 않는다", () => {
+    expect(mapQueryToTokens("useMemo", ["use", "usestate"])).toEqual(["usememo"]);
+    expect(mapQueryToTokens("javascript", ["java"])).toEqual(["javascript"]);
+    expect(mapQueryToTokens("react18", ["react"])).toEqual(["react18"]);
+  });
+
+  it("영문 토큰 뒤에 조사가 붙으면 앞부분 일치로 인정한다", () => {
+    expect(mapQueryToTokens("React를", ["react"])).toEqual(["react"]);
+  });
+
   it("공백뿐인 검색어는 빈 배열이다", () => {
     expect(mapQueryToTokens("  ", vocabulary)).toEqual([]);
   });
