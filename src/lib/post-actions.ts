@@ -3,6 +3,7 @@
 import { db } from "@/db";
 import { posts } from "@/db/schema";
 import { postInputSchema } from "@/lib/post-schema";
+import { searchTokensOrNull } from "@/lib/search/tokenize";
 import { resolvePublishedAt, resolveSeriesOrder } from "@/lib/post-rules";
 import { z } from "zod";
 import { eq, and, ne, sql } from "drizzle-orm";
@@ -90,6 +91,7 @@ export async function createPost(input: {
       tags,
       isPrivate,
       publishedAt,
+      searchTokens: await searchTokensOrNull(`${title}\n${content}`),
     });
 
   revalidatePath("/");
@@ -161,6 +163,7 @@ export async function updatePost(
       tags,
       isPrivate,
       publishedAt: effectivePublishedAt,
+      searchTokens: await searchTokensOrNull(`${title}\n${content}`),
     })
     .where(eq(posts.id, id));
 
