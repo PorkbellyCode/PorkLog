@@ -4,6 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { postInputSchema } from "@/lib/post-schema";
+import { searchTokensOrNull } from "@/lib/search/tokenize";
 import { DIGEST_THUMBNAIL } from "./compose";
 import { extractLinks } from "./filters";
 import { kstDateString } from "./kst";
@@ -71,7 +72,8 @@ export async function createDigestPost(
     .where(eq(posts.series, DIGEST_SERIES));
   const seriesOrder = (row?.max ?? 0) + 1;
 
-  await db.insert(posts).values({ ...parsed, seriesOrder });
+  const searchTokens = await searchTokensOrNull(`${parsed.title}\n${parsed.content}`);
+  await db.insert(posts).values({ ...parsed, seriesOrder, searchTokens });
 
   // revalidatePath 는 실행 중인 Next.js 요청 컨텍스트 안에서만 동작한다.
   // scripts/run-tech-digest.mjs 처럼 독립 스크립트로 실행할 때는 그 컨텍스트가 없어 던지므로,

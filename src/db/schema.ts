@@ -18,6 +18,8 @@ export const posts = pgTable('posts', {
   isPrivate: boolean('is_private').default(false).notNull(),
   // 발행일시. 미래 값이면 예약발행(그 시각 전까지는 isPrivate 와 동일하게 비공개 처리).
   publishedAt: timestamp('published_at').defaultNow().notNull(),
+  // 검색용 형태소 토큰(Kiwi, 공백 구분). null 이면 아직 토큰화되지 않은 글 (pnpm search:backfill 로 채움).
+  searchTokens: text('search_tokens'),
 });
 
 // 사이트 전체 방문자 수. 날짜(KST 'YYYY-MM-DD')별 1행.
